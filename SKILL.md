@@ -1,90 +1,21 @@
 ---
 name: google-sheets-handler
-description: 구글 시트의 데이터를 빠르고 정확하게 조회 및 수정하는 스킬입니다. 데이터 보안과 개인정보 보호를 최우선으로 고려합니다.
+description: 피드백 기반 수정: 최신 피드백은 '업로드한 파일 확인'입니다. 다음 절차를 표준화하세요.
+1) 업로드 파일 우선 점검: 대화에 첨부된 최신 파일을 즉시 확인하고 유형 분류(예: credentials
 ---
 
-## 개요
-
-이 스킬은 서비스 계정 `credentials.json` 파일(경로 우선순위 적용)을 활용하여 구글 시트 데이터를 정확하게 조회하고, 필요 시 수정합니다. 최소 권한(기본 읽기 전용), 안전한 로깅, 지수 백오프 재시도, 요청 타임아웃, 대용량 배치 읽기를 제공합니다.
-
-## 설치(의존성)
-
-- Python 3.9+
-- 설치 방법
-  - `python3 -m venv .venv && source .venv/bin/activate`
-  - `pip install -r requirements.txt` (gspread, google-auth, tenacity 포함)
-
-## 인증/보안
-
-- 자격증명 경로 우선순위
-  1) CLI: `--credentials PATH`
-  2) 환경변수: `GOOGLE_APPLICATION_CREDENTIALS`
-  3) 현재 디렉터리의 `./credentials.json`(기본)
-- 최소 권한 기본값 유지: `--mode readonly`
-  - 읽기 전용 스코프: spreadsheets.readonly + drive.readonly (제목 검색용)
-  - `--mode readwrite` 사용 시 경고 로그 출력(필요 시에만 사용)
-- 로그 민감정보 비노출: 파일 경로만 로그에 남기고, 파일 내용/토큰은 출력하지 않습니다.
-
-## CLI 사용법
-
-기본 실행(헤더 자동 탐지, 읽기 전용):
-- `python3 scripts/sheet_handler.py --sheet "Your Google Sheet Name"`
-
-주요 옵션(기본값):
-- `--credentials PATH` 자격증명 경로(기본: env 또는 ./credentials.json)
-- `--mode {readonly,readwrite}` 접근 모드(기본: readonly)
-- `--timeout-sec INT` 단일 요청 타임아웃(초, 기본: 30)
-- `--retry INT` 재시도 횟수(429/5xx만, 기본: 5)
-- `--batch-size INT` 배치 행 크기(read_rows_in_batches용, 기본: 1000)
-- `--verbose` 상세 로그
-- `--worksheet NAME` 워크시트 이름(미지정 시 첫 번째 시트)
-- `--header-row N` 헤더 행(1부터, 미지정 시 자동 탐지)
-- `--max-scan-rows N` 헤더 자동 탐지 스캔 최대 행(기본: 200)
-- `--max-records N` 출력/검증 샘플 최대 행(기본: 50)
-
-예시:
-- 제목으로 열기(읽기 전용):
-  - `python3 scripts/sheet_handler.py --sheet "Your Google Sheet Name" --mode readonly --verbose`
-- URL 또는 ID로 열기:
-  - `python3 scripts/sheet_handler.py --sheet "https://docs.google.com/spreadsheets/d/<ID>/edit"`
-  - `python3 scripts/sheet_handler.py --sheet "<SPREADSHEET_ID>"`
-- 헤더 행 명시:
-  - `python3 scripts/sheet_handler.py --sheet "Your Google Sheet Name" --header-row 27`
-
-## 대용량 대응(읽기 배치)
-
-- `read_rows_in_batches(worksheet, start_row=1, batch_size=1000, timeout_sec=30, retry_attempts=5)` 제너레이터 제공
-  - A1 범위(`"1:1000"`, `"1001:2000"` ...)로 나눠서 읽어 전체 로딩을 피합니다.
-
-## 에러 핸들링/UX
-
-- 스프레드시트 미발견(404): ID/URL이 정확한지 확인
-- 권한 없음(403): 대상 파일이 서비스 계정 이메일과 공유되었는지 확인(뷰어/편집자)
-- 제목 중복/유사 후보 다수: 후보를 표(제목/ID/URL)로 출력 → 표시된 ID로 재시도 권장
-- 429/5xx: 자동 재시도(지수 백오프 + 지터). 지속 실패 시 타임아웃/네트워크 점검
-
-## OAuth Scopes 원칙(요약)
-
-- 읽기 전용(기본):
-  - `https://www.googleapis.com/auth/spreadsheets.readonly`
-  - `https://www.googleapis.com/auth/drive.readonly` (제목 검색/목록 조회용)
-- 쓰기 필요 시:
-  - `https://www.googleapis.com/auth/spreadsheets`
-  - `https://www.googleapis.com/auth/drive`
-
-생성자 사용 예:
-- `Credentials.from_service_account_file(..., scopes=scopes)`
-- `Credentials.from_service_account_info(..., scopes=scopes)`
-
-## 내부 동작 요약
-
-- 모든 주요 gspread 호출은 tenacity로 래핑되어 429/5xx에서 재시도, 403/404는 즉시 실패
-- 요청 단위 타임아웃(`--timeout-sec`) 적용
-- 헤더 자동 탐지 + 중복/공백 헤더 보정, 레코드 변환
-
-## 자주 발생하는 문제(빠른 점검)
-
-- 목록은 나오는데 원하는 시트가 없다 → 서비스 계정 이메일에 공유되었는지 확인
-- 목록 조회 403 → drive.readonly(또는 drive) 스코프 누락 가능성 큼
-- 제목 매칭이 애매 → 출력된 후보 표에서 ID를 선택해 다시 시도
-- 헤더 인식 이상 → `--header-row`로 실제 헤더 행 지정(예: `--header-row 27`)
+최신 피드백은 '업로드한 파일 확인'입니다. 다음 절차를 표준화하세요.
+1) 업로드 파일 우선 점검: 대화에 첨부된 최신 파일을 즉시 확인하고 유형 분류(예: credentials.json, 가격 CSV/엑셀, 시트 내보내기). 파일명·형식·크기·파싱 가능 여부를 검증한 뒤 사용자에게 확인 결과를 요약 보고합니다. 비공개 정보(키/토큰)는 로그/응답에 절대 노출하지 말고 마스킹하세요.
+2) credentials.json 처리: 
+   - JSON 스키마 검증(type, project_id, client_email, private_key 존재 여부). 
+   - client_email 추출 후 스프레드시트 ‘주가 추이’ 공유 여부를 자동 점검(접근 시도). 미공유/권한 부족이면 해당 서비스 계정 이메일을 명시해 공유를 요청하고, 공유 후 재시도 루프를 안내합니다.
+   - 127.0.0.1 등 로컬/사설 경로는 사전 차단하고 즉시 대체 방안(직접 업로드/외부 URL/시트 공유/Apps Script 대안)을 제시합니다.
+3) 스프레드시트 보장: 
+   - ‘주가 추이’는 이름으로 열고, 없으면 사용자 동의 하 생성(생성 가능 여부 먼저 묻기). 
+   - ‘관심종목’ 시트 보장: 미존재 시 생성, 헤더 ['종목명','종목코드'] 확인/보정. 종목코드(005930)는 문자열로 유지(선행 0 보존), 동일 코드가 있으면 업데이트, 없으면 맨 아래 추가.
+   - ‘삼성전자_주가 추이’ 시트 보장: 미존재 시 생성, 헤더 ['날짜','종가'] 확인/보정. 날짜는 YYYY-MM-DD(Asia/Seoul)로 정규화.
+4) 가격 기록 멱등 처리: 업로드 파일/동료 에이전트가 준 record_date, closing_price가 있으면 날짜 키로 업서트(중복 제거). 숫자 서식은 RAW로 쓰고 시트 표시 형식(가격, 소수점 자리) 적용. 값 부재 시 ‘가격 입력 보류’로 상태를 명확히 보고하고 필요한 입력을 요청합니다.
+5) 결과 보고: 
+   - 시트/시트탭 생성/업데이트 여부, 변경된 행 수, 스프레드시트 URL, 다음 액션(예: 시트 공유 필요)을 요약한 간결한 요약본(JSON 포함) 제공.
+6) 대안 경로: API 접근 불가 시 즉시 Apps Script/수동 붙여넣기용 CSV/주피터 코드 스니펫을 생성해 전달하여 사용자 대기 시간을 최소화합니다.
+7) 에러 핸들링 우선순위: (a) 파일 접근성/형식 → (b) 인증/권한 → (c) 시트 존재/생성 → (d) 데이터 멱등 업서트. 각 단계 실패 시 구체적 복구 방법을 자동 제시합니다.
